@@ -5,11 +5,20 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -30,12 +39,25 @@ jobs:
       - name: Verificacion de tipos
         run: npm run typecheck
 
+      - name: Pruebas unitarias con cobertura
+        run: npm run test:cov
+
       - name: Compilacion
         run: npm run build
+
+      - name: Publicar cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-backend
+          path: backend/coverage
+          if-no-files-found: ignore
+          retention-days: 7
 
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -53,7 +75,115 @@ jobs:
       - name: Analisis estatico
         run: npm run lint
 
+      - name: Pruebas unitarias
+        run: npm test
+
       - name: Compilacion
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  seguridad:
+    name: Auditoria de dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        proyecto: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.proyecto }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vulnerabilidades criticas en dependencias de produccion
+        run: npm audit --omit=dev --audit-level=critical
+
+  integracion:
+    name: Integracion (API + PostgreSQL)
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ordenix
+          POSTGRES_PASSWORD: ordenix-ci
+          POSTGRES_DB: ordenix
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ordenix"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PORT: 3001
+      FRONTEND_ORIGIN: http://localhost:3000
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: ordenix
+      DB_PASSWORD: ordenix-ci
+      DB_NAME: ordenix
+      DB_SSL: "false"
+      JWT_SECRET: secreto-solo-para-ci
+      JWT_EXPIRES_IN: 1h
+      ADMIN_NOMBRE_COMPLETO: Ana Beatriz Guzmán
+      ADMIN_CORREO: ana.guzman@ordenix.app
+      ADMIN_TELEFONO: 2250-1100
+      ADMIN_PASSWORD: Integracion-CI-2026
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Esquema y migraciones
+        run: |
+          npm run db:init
+          npm run db:migrate
+
+      - name: Administrador inicial
+        run: npm run seed:admin
+
+      - name: Levantar la API
+        run: |
+          npm run build
+          node dist/main > api.log 2>&1 &
+          for intento in $(seq 1 30); do
+            curl -fsS http://localhost:3001/health/live > /dev/null && break
+            sleep 2
+          done
+
+      - name: Sondas de salud y OpenAPI
+        run: |
+          curl -fsS -H "x-correlation-id: ci-${{ github.run_id }}-salud" http://localhost:3001/health/live
+          curl -fsS http://localhost:3001/health/ready
+          curl -fsS http://localhost:3001/docs/openapi.json > /dev/null
+          curl -sI -H "x-correlation-id: ci-${{ github.run_id }}-eco" http://localhost:3001/health/live | grep -i "x-correlation-id: ci-${{ github.run_id }}-eco"
+
+      - name: Prueba de rollback (ACID)
+        run: npm run prueba:rollback
+
+      - name: Prueba de concurrencia (sin sobreventa)
+        run: npm run prueba:concurrencia
+
+      - name: Logs estructurados de la API
+        if: always()
+        run: |
+          tail -n 40 api.log
+          node -e "require('fs').readFileSync('api.log','utf8').trim().split('\n').forEach((l)=>JSON.parse(l))" && echo "Todas las lineas del log son JSON valido"

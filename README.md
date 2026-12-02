@@ -62,6 +62,37 @@ persistencia llega a los casos de uso ni a la API.
   se clasifican en `DOMINIO` (400/404/409), `SEGURIDAD` (401/403) e
   `INFRAESTRUCTURA` (500).
 
+## Tiempo real y observabilidad
+
+### Sincronización en tiempo real
+
+Los tres roles ven los cambios al instante sin recargar. Cada caso de uso de pedidos publica un evento a través del puerto `NotificadorPedidos`; el adaptador `PedidosGateway` lo emite por Socket.IO.
+
+| Elemento | Valor |
+|---|---|
+| Namespace | `/tiempo-real` |
+| Autenticación | JWT en `auth.token` del handshake; sin token válido la conexión se rechaza |
+| Salas | `rol:ADMINISTRADOR`, `rol:REPARTIDOR`, `usuario:<id>` |
+| Evento | `pedido.evento` con `tipo` (`PEDIDO_CREADO` o `ESTADO_CAMBIADO`), `pedidoId`, `estado`, `estadoAnterior`, `total`, `correlationId` |
+
+El frontend muestra el indicador **En vivo** en la barra superior, recarga las listas al recibir un evento y avisa con una notificación según el rol.
+
+### Logs, correlación y salud
+
+- **Logs estructurados en JSON**: una línea por evento con `timestamp`, `level`, `service`, `context`, `correlationId` y campos propios (`event`, `method`, `path`, `statusCode`, `durationMs`). `LOG_LEVEL=debug` agrega los niveles de depuración.
+- **Correlation ID**: se lee o se genera en la cabecera `x-correlation-id`, se devuelve en la respuesta y en `meta.correlationId` del Envelope, se guarda en `AsyncLocalStorage` para todos los logs de la petición y viaja dentro de cada evento de WebSocket. El frontend envía uno nuevo en cada petición y en el handshake del socket.
+- **Sondas**: `/health/live` (liveness) y `/health/ready` (readiness con verificación de PostgreSQL y límite de 2 s).
+
+### Resiliencia
+
+- La transacción de pedidos se reintenta hasta 3 veces ante `deadlock` (40P01) o conflicto de serialización (40001).
+- Conexión a PostgreSQL con pool de 20, reintentos de conexión al arrancar y cierre ordenado (`enableShutdownHooks`).
+- Cancelar un pedido devuelve el stock al inventario dentro de la misma transacción del cambio de estado.
+
+### Datos reales
+
+El registro exige nombre y apellido, teléfono de El Salvador (`7123-4567`) y rechaza textos de relleno (`test`, `asdf`, `foo`, `lorem`, letras repetidas). La dirección del pedido debe tener al menos 15 caracteres. Las mismas reglas viven en `backend/src/shared/domain/datos-verosimiles.ts` y `frontend/src/domain/datos-verosimiles.ts`.
+
 ## Arquitectura del frontend
 
 ```
@@ -134,6 +165,9 @@ La API queda disponible en `http://localhost:3001`.
 | Método | Ruta | Acceso |
 |---|---|---|
 | `GET` | `/health` | Público |
+| `GET` | `/health/live` | Público (liveness: el proceso responde) |
+| `GET` | `/health/ready` | Público (readiness: 503 si la base no responde) |
+| `GET` | `/docs` | Público (Swagger UI; OpenAPI en `/docs/openapi.json`) |
 | `POST` | `/auth/register` | Público |
 | `POST` | `/auth/login` | Público |
 | `GET` | `/auth/me` | Requiere token |
@@ -265,6 +299,8 @@ patrón `main`, con estas casillas marcadas:
 | `npm run build` | Compilación para producción |
 | `npm run lint` | Análisis estático |
 | `npm run typecheck` | Verificación de tipos |
+| `npm test` | Pruebas unitarias (Jest) |
+| `npm run test:cov` | Pruebas con reporte de cobertura |
 | `npm run db:init` | Aplica `database/schema.sql` a la base |
 | `npm run db:migrate` | Aplica las migraciones pendientes de `database/migrations` |
 | `npm run prueba:rollback` | Fuerza un fallo a mitad de un pedido y compara la base antes y después |
@@ -280,3 +316,4 @@ patrón `main`, con estas casillas marcadas:
 | `npm run build` | Compilación para producción |
 | `npm run start` | Servidor de producción |
 | `npm run lint` | Análisis estático |
+| `npm test` | Pruebas unitarias (Vitest) |
