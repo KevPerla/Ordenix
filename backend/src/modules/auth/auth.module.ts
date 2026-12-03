@@ -9,6 +9,7 @@ import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import { AreasController } from './adapters/controllers/areas.controller';
 import { AuthController } from './adapters/controllers/auth.controller';
+import { UsuariosController } from './adapters/controllers/usuarios.controller';
 import { JwtAuthGuard } from './adapters/guards/jwt-auth.guard';
 import { RolesGuard } from './adapters/guards/roles.guard';
 import {
@@ -23,9 +24,14 @@ import {
   TOKEN_SERVICE_TOKEN,
   type TokenService,
 } from './application/ports/token-service.port';
+import { ActualizarPerfilUseCase } from './application/use-cases/actualizar-perfil.use-case';
+import { CambiarActivoUsuarioUseCase } from './application/use-cases/cambiar-activo-usuario.use-case';
+import { CambiarContrasenaUseCase } from './application/use-cases/cambiar-contrasena.use-case';
+import { CrearUsuarioInternoUseCase } from './application/use-cases/crear-usuario-interno.use-case';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { GetRoleScopeUseCase } from './application/use-cases/get-role-scope.use-case';
 import { LoginUserUseCase } from './application/use-cases/login-user.use-case';
+import { ListarUsuariosUseCase } from './application/use-cases/listar-usuarios.use-case';
 import { RegisterUserUseCase } from './application/use-cases/register-user.use-case';
 import type { UserRepository } from './application/ports/user.repository.port';
 import { CryptoIdGenerator } from './infrastructure/identifiers/crypto-id-generator';
@@ -103,7 +109,7 @@ function createJwtConfig(configService: ConfigService): JwtModuleOptions {
         createJwtConfig(configService),
     }),
   ],
-  controllers: [AuthController, AreasController],
+  controllers: [AuthController, AreasController, UsuariosController],
   providers: [
     {
       provide: USER_REPOSITORY_TOKEN,
@@ -157,6 +163,33 @@ function createJwtConfig(configService: ConfigService): JwtModuleOptions {
       provide: GetCurrentUserUseCase,
       useFactory: (userRepository: UserRepository): GetCurrentUserUseCase =>
         new GetCurrentUserUseCase(userRepository),
+      inject: [USER_REPOSITORY_TOKEN],
+    },
+    {
+      provide: ActualizarPerfilUseCase,
+      useFactory: (repositorio: UserRepository) => new ActualizarPerfilUseCase(repositorio),
+      inject: [USER_REPOSITORY_TOKEN],
+    },
+    {
+      provide: CambiarContrasenaUseCase,
+      useFactory: (repositorio: UserRepository, hasher: PasswordHasher) =>
+        new CambiarContrasenaUseCase(repositorio, hasher),
+      inject: [USER_REPOSITORY_TOKEN, PASSWORD_HASHER_TOKEN],
+    },
+    {
+      provide: ListarUsuariosUseCase,
+      useFactory: (repositorio: UserRepository) => new ListarUsuariosUseCase(repositorio),
+      inject: [USER_REPOSITORY_TOKEN],
+    },
+    {
+      provide: CrearUsuarioInternoUseCase,
+      useFactory: (repositorio: UserRepository, hasher: PasswordHasher, ids: IdGenerator) =>
+        new CrearUsuarioInternoUseCase(repositorio, hasher, ids),
+      inject: [USER_REPOSITORY_TOKEN, PASSWORD_HASHER_TOKEN, ID_GENERATOR_TOKEN],
+    },
+    {
+      provide: CambiarActivoUsuarioUseCase,
+      useFactory: (repositorio: UserRepository) => new CambiarActivoUsuarioUseCase(repositorio),
       inject: [USER_REPOSITORY_TOKEN],
     },
     {

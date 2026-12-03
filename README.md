@@ -170,7 +170,10 @@ La API queda disponible en `http://localhost:3001`.
 | `GET` | `/docs` | Público (Swagger UI; OpenAPI en `/docs/openapi.json`) |
 | `POST` | `/auth/register` | Público |
 | `POST` | `/auth/login` | Público |
-| `GET` | `/auth/me` | Requiere token |
+| `GET`, `PATCH` | `/auth/me` | Requiere token (ver y editar nombre y teléfono propios) |
+| `PATCH` | `/auth/me/contrasena` | Requiere token (exige la contraseña actual) |
+| `GET`, `POST` | `/usuarios` | Rol ADMINISTRADOR (filtro `rol`; alta de repartidores y administradores) |
+| `PATCH` | `/usuarios/:id/activo` | Rol ADMINISTRADOR (no puede desactivarse a sí mismo) |
 | `GET` | `/areas/cliente` | Rol CLIENTE |
 | `GET` | `/areas/reparto` | Rol REPARTIDOR |
 | `GET` | `/areas/administracion` | Rol ADMINISTRADOR |
@@ -205,6 +208,8 @@ La aplicación queda disponible en `http://localhost:3000`.
 | `/empresa/productos` | Mantenimiento de categorías y productos |
 | `/empresa/pedidos` | Monitoreo y cambio de estado |
 | `/repartidor/pedidos` | Entregas disponibles y en ruta |
+| `/empresa/usuarios` | Equipo: alta de repartidores y administradores, activar o desactivar acceso |
+| `/cliente/perfil`, `/repartidor/perfil`, `/empresa/perfil` | Datos personales y cambio de contraseña |
 | `/cliente/**` | Rol CLIENTE |
 | `/empresa/**` | Rol ADMINISTRADOR |
 | `/repartidor/**` | Rol REPARTIDOR |
@@ -219,7 +224,8 @@ sesión y al panel propio cuando el rol no corresponde.
 - `JwtAuthGuard` valida el token de la cabecera `Authorization: Bearer` en cada
   ruta protegida; `RolesGuard` verifica además el rol declarado con `@Roles`.
 - El rol no se acepta en el registro público: toda cuenta nueva se crea como
-  CLIENTE.
+  CLIENTE. Los repartidores y administradores los registra un administrador desde
+  `/empresa/usuarios`, y una cuenta desactivada no puede iniciar sesión.
 - El arranque falla si `JWT_SECRET` no está definido.
 - Las credenciales se leen de variables de entorno y no se versionan.
 

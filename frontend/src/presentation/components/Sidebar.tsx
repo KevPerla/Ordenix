@@ -38,10 +38,12 @@ const MENUS: Record<Area, ItemMenu[]> = {
     { nombre: "Productos", href: "/empresa/productos", descripcion: "Catálogo e inventario", icono: IconoCaja },
     { nombre: "Pedidos", href: "/empresa/pedidos", descripcion: "Seguimiento y estados", icono: IconoBolsa },
     { nombre: "Usuarios", href: "/empresa/usuarios", descripcion: "Gestionar equipo", icono: IconoUsuarios },
+    { nombre: "Perfil", href: "/empresa/perfil", descripcion: "Tu cuenta", icono: IconoPerfil },
   ],
   repartidor: [
     { nombre: "Inicio", href: "/repartidor", descripcion: "Resumen general", icono: IconoInicio },
     { nombre: "Entregas", href: "/repartidor/pedidos", descripcion: "Disponibles y en ruta", icono: IconoMoto },
+    { nombre: "Perfil", href: "/repartidor/perfil", descripcion: "Tu información", icono: IconoPerfil },
   ],
 };
 
