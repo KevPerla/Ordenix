@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import type { AuthTokenPayload } from '../../application/ports/token-service.port';
 import { GetRoleScopeUseCase } from '../../application/use-cases/get-role-scope.use-case';
@@ -8,6 +9,8 @@ import { Roles } from '../decorators/roles.decorator';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 
+@ApiTags('Áreas por rol')
+@ApiBearerAuth()
 @Controller('areas')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class AreasController {

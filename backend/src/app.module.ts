@@ -1,10 +1,11 @@
-import { Module } from '@nestjs/common';
+import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogoModule } from './modules/catalogo/catalogo.module';
 import { PedidosModule } from './modules/pedidos/pedidos.module';
 import { HealthController } from './shared/adapters/controllers/health.controller';
+import { CorrelacionMiddleware } from './shared/adapters/http/correlacion.middleware';
 import { createDatabaseConfig } from './shared/infrastructure/database/database.config';
 
 @Module({
@@ -25,4 +26,8 @@ import { createDatabaseConfig } from './shared/infrastructure/database/database.
   ],
   controllers: [HealthController],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(CorrelacionMiddleware).forRoutes('*');
+  }
+}

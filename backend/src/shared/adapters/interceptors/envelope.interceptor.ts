@@ -7,6 +7,7 @@ import {
 import type { Request } from 'express';
 import type { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { correlacionActual } from '../../infrastructure/observabilidad/contexto-correlacion';
 import type { SobreExito } from '../http/envelope';
 
 @Injectable()
@@ -26,6 +27,7 @@ export class EnvelopeInterceptor<T>
         meta: {
           marcaTiempo: new Date().toISOString(),
           ruta: peticion.url,
+          correlationId: correlacionActual(),
         },
       })),
     );

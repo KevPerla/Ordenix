@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -26,6 +27,8 @@ import { CrearProductoDto } from '../dto/crear-producto.dto';
 import { FiltrarProductosDto } from '../dto/filtrar-productos.dto';
 import { presentarProducto, type ProductoResponse } from './presentadores';
 
+@ApiTags('Productos')
+@ApiBearerAuth()
 @Controller('productos')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ProductosController {
