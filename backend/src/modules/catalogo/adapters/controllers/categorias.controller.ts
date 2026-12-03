@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -24,6 +25,8 @@ import { ActualizarCategoriaDto } from '../dto/actualizar-categoria.dto';
 import { CrearCategoriaDto } from '../dto/crear-categoria.dto';
 import { presentarCategoria, type CategoriaResponse } from './presentadores';
 
+@ApiTags('Categorías')
+@ApiBearerAuth()
 @Controller('categorias')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CategoriasController {
