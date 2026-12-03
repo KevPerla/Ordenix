@@ -1,5 +1,6 @@
 import { ErrorDeAplicacion, type TipoError } from "@/application/errores";
 import type { AlmacenSesion } from "@/application/puertos/autenticacion";
+import { CABECERA_CORRELACION, nuevaCorrelacion } from "./correlacion";
 
 interface SobreExito<T> {
   exito: true;
@@ -81,6 +82,7 @@ export class ClienteHttp {
         method: metodo,
         headers: {
           "Content-Type": "application/json",
+          [CABECERA_CORRELACION]: nuevaCorrelacion(),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),

@@ -1,10 +1,13 @@
+export interface MetaSobre {
+  marcaTiempo: string;
+  ruta: string;
+  correlationId?: string;
+}
+
 export interface SobreExito<T> {
   exito: true;
   datos: T;
-  meta: {
-    marcaTiempo: string;
-    ruta: string;
-  };
+  meta: MetaSobre;
 }
 
 export interface SobreError {
@@ -15,10 +18,7 @@ export interface SobreError {
     mensaje: string;
     detalles?: unknown;
   };
-  meta: {
-    marcaTiempo: string;
-    ruta: string;
-  };
+  meta: MetaSobre;
 }
 
 export type Sobre<T> = SobreExito<T> | SobreError;

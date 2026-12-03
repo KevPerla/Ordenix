@@ -11,6 +11,7 @@ import {
   ErrorDominio,
   type CategoriaError,
 } from '../../domain/errors/error-dominio';
+import { correlacionActual } from '../../infrastructure/observabilidad/contexto-correlacion';
 import type { SobreError } from '../http/envelope';
 
 const ESTADO_POR_CATEGORIA: Record<CategoriaError, number> = {
@@ -80,10 +81,14 @@ export class ExcepcionGlobalFilter implements ExceptionFilter {
       this.describir(excepcion);
 
     if (estado >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(
-        `${peticion.method} ${peticion.url} -> ${estado}`,
-        excepcion instanceof Error ? excepcion.stack : String(excepcion),
-      );
+      this.logger.error({
+        event: 'unhandled_error',
+        method: peticion.method,
+        path: peticion.originalUrl.split('?')[0],
+        statusCode: estado,
+        error: excepcion instanceof Error ? excepcion.message : String(excepcion),
+        stack: excepcion instanceof Error ? excepcion.stack : undefined,
+      });
     }
 
     const sobre: SobreError = {
@@ -92,6 +97,7 @@ export class ExcepcionGlobalFilter implements ExceptionFilter {
       meta: {
         marcaTiempo: new Date().toISOString(),
         ruta: peticion.url,
+        correlationId: correlacionActual(),
       },
     };
 
