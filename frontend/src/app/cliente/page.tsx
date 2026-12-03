@@ -21,6 +21,7 @@ import {
 import ListaPedidos from "@/presentation/components/pedido/ListaPedidos";
 import { useAuth } from "@/presentation/contexto/AuthContext";
 import { formatearMoneda } from "@/presentation/formato/moneda";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 const PASOS = [
@@ -33,7 +34,8 @@ const PASOS = [
 export default function ClientePage() {
   const { usuario } = useAuth();
   const nombre = primerNombre(usuario);
-  const consulta = useConsulta(() => pedidos.listar(), [], { refrescarCadaMs: 20_000 });
+  const consulta = useConsulta(() => pedidos.listar(), [], { refrescarCadaMs: 60_000 });
+  useEventosPedido(consulta.recargar);
 
   const lista = consulta.datos ?? [];
   const activos = lista.filter(estaActivo);

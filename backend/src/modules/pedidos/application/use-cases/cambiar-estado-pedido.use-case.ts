@@ -4,6 +4,7 @@ import { AccesoAlPedidoDenegadoError } from '../errors/acceso-al-pedido-denegado
 import { EstadoNoPermitidoError } from '../errors/estado-no-permitido.error';
 import { PedidoModificadoError } from '../errors/pedido-modificado.error';
 import { PedidoNoEncontradoError } from '../errors/pedido-no-encontrado.error';
+import type { NotificadorPedidos } from '../ports/notificador-pedidos.port';
 import type { PedidoRepository } from '../ports/pedido.repository.port';
 
 const DESTINOS_DEL_REPARTIDOR: readonly EstadoPedido[] = [
@@ -19,7 +20,10 @@ export interface CambiarEstadoInput {
 }
 
 export class CambiarEstadoPedidoUseCase {
-  constructor(private readonly repositorio: PedidoRepository) {}
+  constructor(
+    private readonly repositorio: PedidoRepository,
+    private readonly notificador: NotificadorPedidos,
+  ) {}
 
   async execute(input: CambiarEstadoInput): Promise<Pedido> {
     const pedido = await this.repositorio.findById(input.pedidoId);
@@ -47,6 +51,16 @@ export class CambiarEstadoPedidoUseCase {
     if (!guardado) {
       throw new PedidoModificadoError(pedido.id);
     }
+
+    this.notificador.publicar({
+      tipo: 'ESTADO_CAMBIADO',
+      pedidoId: pedido.id,
+      clienteId: pedido.clienteId,
+      repartidorId: pedido.repartidorId,
+      estado: pedido.estado,
+      estadoAnterior: anterior,
+      total: pedido.total,
+    });
 
     return pedido;
   }

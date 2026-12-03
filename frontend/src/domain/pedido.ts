@@ -1,3 +1,4 @@
+import { esTextoDeRelleno } from "./datos-verosimiles";
 import { redondearMoneda } from "./impuestos";
 
 export type EstadoPedido =
@@ -62,6 +63,20 @@ export interface PedidoConfirmado {
   total: number;
 }
 
+export type TipoEventoPedido = "PEDIDO_CREADO" | "ESTADO_CAMBIADO";
+
+export interface EventoPedido {
+  tipo: TipoEventoPedido;
+  pedidoId: string;
+  clienteId: string;
+  repartidorId: string | null;
+  estado: EstadoPedido;
+  estadoAnterior: EstadoPedido | null;
+  total: number;
+  correlationId?: string;
+  marcaTiempo: string;
+}
+
 export const RECORRIDO: readonly EstadoPedido[] = [
   "CREADO",
   "PAGADO",
@@ -93,7 +108,7 @@ export const DESTINOS_DEL_REPARTIDOR: readonly EstadoPedido[] = [
   "ENTREGADO",
 ];
 
-export const LONGITUD_MINIMA_DIRECCION = 8;
+export const LONGITUD_MINIMA_DIRECCION = 15;
 
 export function folio(pedido: Pick<Pedido, "id">): string {
   return `#${pedido.id.slice(0, 8).toUpperCase()}`;
@@ -123,7 +138,11 @@ export function totalVendido(pedidos: readonly Pedido[]): number {
 }
 
 export function validarDireccion(direccion: string): string | null {
-  return direccion.trim().length < LONGITUD_MINIMA_DIRECCION
-    ? "Escribe una dirección más completa: colonia, calle y número"
+  if (direccion.trim().length < LONGITUD_MINIMA_DIRECCION) {
+    return "Escribe la dirección exacta: colonia, calle y número de casa";
+  }
+
+  return esTextoDeRelleno(direccion)
+    ? "Escribe una dirección real, sin textos de prueba"
     : null;
 }

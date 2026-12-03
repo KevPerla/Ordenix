@@ -28,6 +28,7 @@ import {
 import { IconoCaja } from "@/presentation/components/panel/iconos";
 import { useAviso } from "@/presentation/contexto/AvisoContext";
 import { formatearMoneda } from "@/presentation/formato/moneda";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 interface Formulario {
@@ -92,6 +93,7 @@ export default function EmpresaProductosPage() {
     [filtroCategoria],
     { respaldo: "No se pudo cargar el inventario" },
   );
+  useEventosPedido(productos.recargar);
 
   const listaCategorias = categorias.datos ?? [];
   const listaProductos = productos.datos ?? [];

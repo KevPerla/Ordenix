@@ -7,13 +7,17 @@ import PanelShell from "@/presentation/components/PanelShell";
 import VistaPedido, {
   PedidoNoDisponible,
 } from "@/presentation/components/pedido/VistaPedido";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 export default function ClienteSeguimientoPage() {
   const { id } = useParams<{ id: string }>();
   const consulta = useConsulta(() => pedidos.obtener(id), [id], {
-    refrescarCadaMs: 10_000,
+    refrescarCadaMs: 60_000,
     respaldo: "No se pudo cargar el pedido",
+  });
+  useEventosPedido((evento) => {
+    if (evento.pedidoId === id) consulta.recargar();
   });
 
   return (

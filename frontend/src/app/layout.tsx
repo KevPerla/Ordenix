@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/presentation/contexto/AuthContext";
 import { AvisoProvider } from "@/presentation/contexto/AvisoContext";
+import { TiempoRealProvider } from "@/presentation/contexto/TiempoRealContext";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -26,7 +27,7 @@ export default function RootLayout({
       <body>
         <AvisoProvider>
           <AuthProvider>
-            {children}
+            <TiempoRealProvider>{children}</TiempoRealProvider>
           </AuthProvider>
         </AvisoProvider>
       </body>

@@ -12,6 +12,7 @@ import AccionesPedido from "@/presentation/components/pedido/AccionesPedido";
 import ListaPedidos from "@/presentation/components/pedido/ListaPedidos";
 import VistaPedido from "@/presentation/components/pedido/VistaPedido";
 import { useAvanzarPedido } from "@/presentation/hooks/useAvanzarPedido";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 function Seccion({
@@ -36,9 +37,10 @@ function Seccion({
 
 export default function RepartidorPedidosPage() {
   const consulta = useConsulta(() => pedidos.listar(), [], {
-    refrescarCadaMs: 10_000,
+    refrescarCadaMs: 60_000,
     respaldo: "No se pudieron cargar las entregas",
   });
+  useEventosPedido(consulta.recargar);
   const { avanzar, ocupado } = useAvanzarPedido(consulta.recargar);
 
   const todos = consulta.datos ?? [];

@@ -21,6 +21,7 @@ import VistaPedido from "@/presentation/components/pedido/VistaPedido";
 import { formatearHora } from "@/presentation/formato/fechas";
 import { formatearMoneda } from "@/presentation/formato/moneda";
 import { useAvanzarPedido } from "@/presentation/hooks/useAvanzarPedido";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 type Filtro = "ACTIVOS" | "TODOS" | EstadoPedido;
@@ -44,9 +45,10 @@ export default function EmpresaPedidosPage() {
   const [seleccion, setSeleccion] = useState<string | null>(null);
 
   const consulta = useConsulta(() => pedidos.listar(), [], {
-    refrescarCadaMs: 10_000,
+    refrescarCadaMs: 60_000,
     respaldo: "No se pudieron cargar los pedidos",
   });
+  useEventosPedido(consulta.recargar);
   const { avanzar, ocupado } = useAvanzarPedido(consulta.recargar);
 
   const todos = consulta.datos ?? [];
