@@ -1,3 +1,4 @@
+import { ApiTags } from '@nestjs/swagger';
 import {
   Body,
   ConflictException,
@@ -48,6 +49,7 @@ interface CurrentUserResponse {
   rol: UserRole;
 }
 
+@ApiTags('Autenticación')
 @Controller('auth')
 export class AuthController {
   constructor(
