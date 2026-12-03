@@ -1,3 +1,5 @@
+import { esTextoDeRelleno } from "./datos-verosimiles";
+
 export interface Categoria {
   id: string;
   nombre: string;
@@ -55,6 +57,8 @@ export function validarProducto(datos: DatosProducto): ErroresProducto {
 
   if (datos.nombre.trim().length < 2) {
     errores.nombre = "Escribe al menos 2 caracteres";
+  } else if (esTextoDeRelleno(datos.nombre)) {
+    errores.nombre = "Escribe el nombre real del producto";
   }
 
   if (!Number.isFinite(datos.precio) || datos.precio <= 0) {
@@ -69,7 +73,8 @@ export function validarProducto(datos: DatosProducto): ErroresProducto {
 }
 
 export function validarNombreCategoria(nombre: string): string | null {
-  return nombre.trim().length < 2 ? "Escribe al menos 2 caracteres" : null;
+  if (nombre.trim().length < 2) return "Escribe al menos 2 caracteres";
+  return esTextoDeRelleno(nombre) ? "Escribe el nombre real de la categoría" : null;
 }
 
 export function estaAgotado(producto: Producto): boolean {
