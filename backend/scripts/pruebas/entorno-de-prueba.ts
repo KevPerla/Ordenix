@@ -8,6 +8,15 @@ import { createDatabaseConfig } from '../../src/shared/infrastructure/database/d
 
 const CATEGORIA_DE_PRUEBAS = 'Pruebas de estres';
 
+const CLIENTES: readonly [string, string][] = [
+  ['Mariana', 'López'],
+  ['Carlos', 'Hernández'],
+  ['Daniela', 'Rivas'],
+  ['José', 'Martínez'],
+  ['Andrea', 'Flores'],
+  ['Luis', 'Ramírez'],
+];
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, cache: true }),
@@ -100,14 +109,18 @@ export class EntornoDePrueba {
   }
 
   async nuevoCliente(etiqueta: string): Promise<string> {
-    const correo = `prueba.${etiqueta}.${Date.now()}@ordenix.test`;
+    const [nombre, apellido] = CLIENTES[Math.floor(Math.random() * CLIENTES.length)];
+    const correo = `${nombre}.${apellido}.${Date.now()}${Math.floor(Math.random() * 1000)}@ordenix.app`
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase();
     const password = randomUUID();
 
     exigir(
       await llamar(this.apiUrl, 'POST', '/auth/register', null, {
-        nombreCompleto: `Cliente de prueba ${etiqueta.toUpperCase()}`,
+        nombreCompleto: `${nombre} ${apellido}`,
         correo,
-        telefono: '7000-0000',
+        telefono: `7${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`,
         password,
       }),
       `registrar al cliente ${etiqueta}`,
