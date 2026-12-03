@@ -74,8 +74,13 @@ export function createDatabaseConfig(
     synchronize: false,
     ssl: createSslConfig(configService),
     autoLoadEntities: true,
+    retryAttempts: 10,
+    retryDelay: 3_000,
     extra: {
       options: `-c timezone=${ZONA_HORARIA}`,
+      max: 20,
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 30_000,
     },
   };
 }

@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import CampoAuth from "@/presentation/components/CampoAuth";
 import PanelMarca from "@/presentation/components/PanelMarca";
 import { mensajeDeError } from "@/application/errores";
+import {
+  esNombreVerosimil,
+  esTextoDeRelleno,
+  TELEFONO_EL_SALVADOR,
+} from "@/domain/datos-verosimiles";
 import { useAuth } from "@/presentation/contexto/AuthContext";
 import { useAviso } from "@/presentation/contexto/AvisoContext";
 import { inicioDe } from "@/presentation/navegacion/rutas";
@@ -84,6 +89,7 @@ function validar(campo: Campo, valores: Formulario): string {
     if (!valor) return "Escribe tu nombre completo";
     if (valor.length < 3) return "Usa al menos 3 caracteres";
     if (valor.length > 150) return "Máximo 150 caracteres";
+    if (!esNombreVerosimil(valor)) return "Escribe tu nombre y apellido reales";
   }
 
   if (campo === "correo") {
@@ -92,12 +98,13 @@ function validar(campo: Campo, valores: Formulario): string {
       return "Revisa el formato del correo";
     }
     if (valor.length > 255) return "Máximo 255 caracteres";
+    if (esTextoDeRelleno(valor)) return "Usa tu correo real";
   }
 
   if (campo === "telefono") {
     if (!valor) return "Escribe tu teléfono";
-    if (!/^[0-9+\-\s()]{8,30}$/.test(valor)) {
-      return "Usa entre 8 y 30 dígitos";
+    if (!TELEFONO_EL_SALVADOR.test(valor)) {
+      return "Usa un número de El Salvador, ej. 7123-4567";
     }
   }
 
