@@ -22,6 +22,7 @@ import ListaPedidos from "@/presentation/components/pedido/ListaPedidos";
 import { useAuth } from "@/presentation/contexto/AuthContext";
 import { esMismoDia } from "@/presentation/formato/fechas";
 import { formatearMoneda } from "@/presentation/formato/moneda";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 const ACCESOS = [
@@ -54,7 +55,8 @@ async function cargarOperacion() {
 export default function EmpresaPage() {
   const { usuario } = useAuth();
   const nombre = primerNombre(usuario);
-  const { datos, cargando } = useConsulta(cargarOperacion, [], { refrescarCadaMs: 20_000 });
+  const { datos, cargando, recargar } = useConsulta(cargarOperacion, [], { refrescarCadaMs: 60_000 });
+  useEventosPedido(recargar);
 
   const valor = (texto: string | number | undefined) =>
     cargando || texto === undefined ? "—" : String(texto);
