@@ -4,7 +4,9 @@ import type {
 } from "@/application/puertos/autenticacion";
 import type {
   AreaDeRol,
+  Cuenta,
   Credenciales,
+  DatosPerfil,
   DatosRegistro,
   Rol,
   Usuario,
@@ -55,5 +57,17 @@ export class AutenticacionHttp implements AutenticacionRepositorio {
 
   areaDe(rol: Rol): Promise<AreaDeRol> {
     return this.http.get<AreaDeRol>(AREA_POR_ROL[rol]);
+  }
+
+  miCuenta(): Promise<Cuenta> {
+    return this.http.get<Cuenta>("/auth/me");
+  }
+
+  actualizarPerfil(datos: DatosPerfil): Promise<Cuenta> {
+    return this.http.patch<Cuenta>("/auth/me", datos);
+  }
+
+  async cambiarContrasena(actual: string, nueva: string): Promise<void> {
+    await this.http.patch("/auth/me/contrasena", { actual, nueva });
   }
 }

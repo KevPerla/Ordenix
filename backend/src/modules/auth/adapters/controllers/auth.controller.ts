@@ -1,4 +1,4 @@
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   Body,
   ConflictException,
@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   UnauthorizedException,
   UseGuards,
@@ -14,14 +15,19 @@ import { CurrentUserUnavailableError } from '../../application/errors/current-us
 import { EmailAlreadyExistsError } from '../../application/errors/email-already-exists.error';
 import { InvalidCredentialsError } from '../../application/errors/invalid-credentials.error';
 import type { AuthTokenPayload } from '../../application/ports/token-service.port';
+import { ActualizarPerfilUseCase } from '../../application/use-cases/actualizar-perfil.use-case';
+import { CambiarContrasenaUseCase } from '../../application/use-cases/cambiar-contrasena.use-case';
 import { GetCurrentUserUseCase } from '../../application/use-cases/get-current-user.use-case';
 import { LoginUserUseCase } from '../../application/use-cases/login-user.use-case';
 import { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case';
 import { UserRole } from '../../domain/enums/user-role.enum';
 import { CurrentAuth } from '../decorators/current-auth.decorator';
+import { ActualizarPerfilDto } from '../dto/actualizar-perfil.dto';
+import { CambiarContrasenaDto } from '../dto/cambiar-contrasena.dto';
 import { LoginUserDto } from '../dto/login-user.dto';
 import { RegisterUserDto } from '../dto/register-user.dto';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { presentarUsuario, type UsuarioResponse } from './presentador-usuario';
 
 interface RegisterUserResponse {
   id: string;
@@ -41,14 +47,6 @@ interface LoginUserResponse {
   };
 }
 
-interface CurrentUserResponse {
-  id: string;
-  nombreCompleto: string;
-  correo: string;
-  telefono: string;
-  rol: UserRole;
-}
-
 @ApiTags('Autenticación')
 @Controller('auth')
 export class AuthController {
@@ -56,6 +54,8 @@ export class AuthController {
     private readonly registerUserUseCase: RegisterUserUseCase,
     private readonly loginUserUseCase: LoginUserUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
+    private readonly actualizarPerfil: ActualizarPerfilUseCase,
+    private readonly cambiarContrasena: CambiarContrasenaUseCase,
   ) {}
 
   @Post('register')
@@ -107,17 +107,11 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async getCurrentUser(
     @CurrentAuth() auth: AuthTokenPayload,
-  ): Promise<CurrentUserResponse> {
+  ): Promise<UsuarioResponse> {
     try {
-      const user = await this.getCurrentUserUseCase.execute({ userId: auth.sub });
-
-      return {
-        id: user.id,
-        nombreCompleto: user.nombreCompleto,
-        correo: user.correo,
-        telefono: user.telefono,
-        rol: user.rol,
-      };
+      return presentarUsuario(
+        await this.getCurrentUserUseCase.execute({ userId: auth.sub }),
+      );
     } catch (error: unknown) {
       if (error instanceof CurrentUserUnavailableError) {
         throw new UnauthorizedException('No autorizado');
@@ -125,5 +119,32 @@ export class AuthController {
 
       throw error;
     }
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  async updateCurrentUser(
+    @Body() dto: ActualizarPerfilDto,
+    @CurrentAuth() auth: AuthTokenPayload,
+  ): Promise<UsuarioResponse> {
+    return presentarUsuario(
+      await this.actualizarPerfil.execute({ usuarioId: auth.sub, ...dto }),
+    );
+  }
+
+  @Patch('me/contrasena')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @Body() dto: CambiarContrasenaDto,
+    @CurrentAuth() auth: AuthTokenPayload,
+  ): Promise<void> {
+    await this.cambiarContrasena.execute({
+      usuarioId: auth.sub,
+      actual: dto.actual,
+      nueva: dto.nueva,
+    });
   }
 }
