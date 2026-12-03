@@ -2,6 +2,15 @@ import { Module } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AuthModule } from '../auth/auth.module';
 import { PedidosController } from './adapters/controllers/pedidos.controller';
+import { PedidosGateway } from './adapters/gateways/pedidos.gateway';
+import {
+  NOTIFICADOR_PEDIDOS_TOKEN,
+  type NotificadorPedidos,
+} from './application/ports/notificador-pedidos.port';
+import {
+  PEDIDO_REPOSITORY_TOKEN,
+  type PedidoRepository,
+} from './application/ports/pedido.repository.port';
 import {
   UNIDAD_DE_TRABAJO_TOKEN,
   type UnidadDeTrabajo,
@@ -10,10 +19,6 @@ import { CambiarEstadoPedidoUseCase } from './application/use-cases/cambiar-esta
 import { CrearPedidoUseCase } from './application/use-cases/crear-pedido.use-case';
 import { ListarPedidosUseCase } from './application/use-cases/listar-pedidos.use-case';
 import { ObtenerPedidoUseCase } from './application/use-cases/obtener-pedido.use-case';
-import {
-  PEDIDO_REPOSITORY_TOKEN,
-  type PedidoRepository,
-} from './application/ports/pedido.repository.port';
 import { TypeOrmPedidoRepository } from './infrastructure/persistence/typeorm-pedido.repository';
 import { TypeOrmUnidadDeTrabajo } from './infrastructure/persistence/typeorm-unidad-de-trabajo';
 
@@ -21,6 +26,11 @@ import { TypeOrmUnidadDeTrabajo } from './infrastructure/persistence/typeorm-uni
   imports: [AuthModule],
   controllers: [PedidosController],
   providers: [
+    PedidosGateway,
+    {
+      provide: NOTIFICADOR_PEDIDOS_TOKEN,
+      useExisting: PedidosGateway,
+    },
     {
       provide: UNIDAD_DE_TRABAJO_TOKEN,
       useFactory: (dataSource: DataSource): UnidadDeTrabajo =>
@@ -35,9 +45,9 @@ import { TypeOrmUnidadDeTrabajo } from './infrastructure/persistence/typeorm-uni
     },
     {
       provide: CrearPedidoUseCase,
-      useFactory: (unidadDeTrabajo: UnidadDeTrabajo) =>
-        new CrearPedidoUseCase(unidadDeTrabajo),
-      inject: [UNIDAD_DE_TRABAJO_TOKEN],
+      useFactory: (unidadDeTrabajo: UnidadDeTrabajo, notificador: NotificadorPedidos) =>
+        new CrearPedidoUseCase(unidadDeTrabajo, notificador),
+      inject: [UNIDAD_DE_TRABAJO_TOKEN, NOTIFICADOR_PEDIDOS_TOKEN],
     },
     {
       provide: ListarPedidosUseCase,
@@ -53,9 +63,9 @@ import { TypeOrmUnidadDeTrabajo } from './infrastructure/persistence/typeorm-uni
     },
     {
       provide: CambiarEstadoPedidoUseCase,
-      useFactory: (repositorio: PedidoRepository) =>
-        new CambiarEstadoPedidoUseCase(repositorio),
-      inject: [PEDIDO_REPOSITORY_TOKEN],
+      useFactory: (repositorio: PedidoRepository, notificador: NotificadorPedidos) =>
+        new CambiarEstadoPedidoUseCase(repositorio, notificador),
+      inject: [PEDIDO_REPOSITORY_TOKEN, NOTIFICADOR_PEDIDOS_TOKEN],
     },
   ],
 })

@@ -16,6 +16,7 @@ interface AuthContextType {
   iniciarSesion: (credenciales: Credenciales) => Promise<Usuario>;
   registrarse: (datos: DatosRegistro) => Promise<Usuario>;
   cerrarSesion: () => void;
+  actualizarUsuario: (usuario: Usuario) => void;
   tieneRol: (rol: Rol) => boolean;
 }
 
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         iniciarSesion,
         registrarse,
         cerrarSesion,
+        actualizarUsuario: setUsuario,
         tieneRol: (rol) => usuario?.rol === rol,
       }}
     >

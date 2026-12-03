@@ -1,6 +1,8 @@
 import type {
   AreaDeRol,
+  Cuenta,
   Credenciales,
+  DatosPerfil,
   DatosRegistro,
   Rol,
   Usuario,
@@ -16,6 +18,9 @@ export interface AutenticacionRepositorio {
   iniciarSesion(credenciales: Credenciales): Promise<SesionIniciada>;
   usuarioActual(): Promise<Usuario>;
   areaDe(rol: Rol): Promise<AreaDeRol>;
+  miCuenta(): Promise<Cuenta>;
+  actualizarPerfil(datos: DatosPerfil): Promise<Cuenta>;
+  cambiarContrasena(actual: string, nueva: string): Promise<void>;
 }
 
 export interface AlmacenSesion {

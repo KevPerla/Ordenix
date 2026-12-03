@@ -127,6 +127,18 @@ export class TypeOrmPedidoRepository implements PedidoRepository {
         [pedido.id, anterior, pedido.estado, usuarioId],
       );
 
+      if (pedido.estado === EstadoPedido.CANCELADO) {
+        await manager.query(
+          `UPDATE products p
+              SET stock = p.stock + oi.cantidad,
+                  updated_at = now()
+             FROM order_items oi
+            WHERE oi.order_id = $1
+              AND oi.product_id = p.id`,
+          [pedido.id],
+        );
+      }
+
       return true;
     });
   }

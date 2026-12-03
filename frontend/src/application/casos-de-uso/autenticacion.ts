@@ -1,10 +1,14 @@
-import type {
-  AreaDeRol,
-  Credenciales,
-  DatosRegistro,
-  Usuario,
+import {
+  LONGITUD_MINIMA_CONTRASENA,
+  validarPerfil,
+  type AreaDeRol,
+  type Credenciales,
+  type Cuenta,
+  type DatosPerfil,
+  type DatosRegistro,
+  type Usuario,
 } from "@/domain/usuario";
-import { ErrorDeAplicacion } from "../errores";
+import { ErrorDeAplicacion, errorDeValidacion } from "../errores";
 import type {
   AlmacenSesion,
   AutenticacionRepositorio,
@@ -60,5 +64,34 @@ export class CasosAutenticacion {
 
   verificarArea(usuario: Usuario): Promise<AreaDeRol> {
     return this.repositorio.areaDe(usuario.rol);
+  }
+
+  miCuenta(): Promise<Cuenta> {
+    return this.repositorio.miCuenta();
+  }
+
+  actualizarPerfil(datos: DatosPerfil): Promise<Cuenta> {
+    const primero = Object.values(validarPerfil(datos))[0];
+
+    if (primero) {
+      throw errorDeValidacion(primero);
+    }
+
+    return this.repositorio.actualizarPerfil({
+      nombreCompleto: datos.nombreCompleto.trim(),
+      telefono: datos.telefono.trim(),
+    });
+  }
+
+  cambiarContrasena(actual: string, nueva: string): Promise<void> {
+    if (nueva.length < LONGITUD_MINIMA_CONTRASENA) {
+      throw errorDeValidacion(`La nueva contraseña debe tener al menos ${LONGITUD_MINIMA_CONTRASENA} caracteres`);
+    }
+
+    if (nueva === actual) {
+      throw errorDeValidacion("La nueva contraseña debe ser distinta de la actual");
+    }
+
+    return this.repositorio.cambiarContrasena(actual, nueva);
   }
 }

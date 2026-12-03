@@ -10,15 +10,17 @@ import Tarjeta from "@/presentation/components/panel/Tarjeta";
 import { BOTON_PRIMARIO } from "@/presentation/components/panel/estilos";
 import { IconoBolsa } from "@/presentation/components/panel/iconos";
 import ListaPedidos from "@/presentation/components/pedido/ListaPedidos";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 const enlace = (pedido: { id: string }) => `/cliente/pedidos/${pedido.id}`;
 
 export default function ClientePedidosPage() {
   const consulta = useConsulta(() => pedidos.listar(), [], {
-    refrescarCadaMs: 15_000,
+    refrescarCadaMs: 60_000,
     respaldo: "No se pudieron cargar tus pedidos",
   });
+  useEventosPedido(consulta.recargar);
 
   const lista = consulta.datos ?? [];
   const activos = lista.filter(estaActivo);

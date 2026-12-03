@@ -9,6 +9,7 @@ import { LineasDuplicadasError } from '../errors/lineas-duplicadas.error';
 import { PedidoSinLineasError } from '../../domain/errors/pedido-sin-lineas.error';
 import { ProductoNoDisponibleError } from '../errors/producto-no-disponible.error';
 import { ProductoNoEncontradoError } from '../../../catalogo/application/errors/producto-no-encontrado.error';
+import type { NotificadorPedidos } from '../ports/notificador-pedidos.port';
 import type {
   LineaAPersistir,
   UnidadDeTrabajo,
@@ -43,7 +44,10 @@ export interface PedidoCreado {
 }
 
 export class CrearPedidoUseCase {
-  constructor(private readonly unidadDeTrabajo: UnidadDeTrabajo) {}
+  constructor(
+    private readonly unidadDeTrabajo: UnidadDeTrabajo,
+    private readonly notificador: NotificadorPedidos,
+  ) {}
 
   async execute(input: CrearPedidoInput): Promise<PedidoCreado> {
     if (input.lineas.length === 0) {
@@ -58,7 +62,7 @@ export class CrearPedidoUseCase {
       vistos.add(linea.productoId);
     }
 
-    return this.unidadDeTrabajo.ejecutar(async (contexto) => {
+    const creado = await this.unidadDeTrabajo.ejecutar(async (contexto) => {
       const ids = input.lineas.map((linea) => linea.productoId).sort();
       const bloqueados = await contexto.bloquearProductos(ids);
       const porId = new Map(bloqueados.map((fila) => [fila.id, fila]));
@@ -142,5 +146,17 @@ export class CrearPedidoUseCase {
         lineas: detalle,
       };
     });
+
+    this.notificador.publicar({
+      tipo: 'PEDIDO_CREADO',
+      pedidoId: creado.id,
+      clienteId: input.clienteId,
+      repartidorId: null,
+      estado: creado.estado,
+      estadoAnterior: null,
+      total: creado.total,
+    });
+
+    return creado;
   }
 }

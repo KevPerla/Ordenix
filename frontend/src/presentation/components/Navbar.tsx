@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import IndicadorEnVivo from "@/presentation/components/IndicadorEnVivo";
 import { useAuth } from "@/presentation/contexto/AuthContext";
 import { useAviso } from "@/presentation/contexto/AvisoContext";
 
@@ -96,6 +97,7 @@ export default function Navbar({ title, onAbrirMenu }: NavbarProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {usuario && <IndicadorEnVivo />}
 
           <button
             type="button"

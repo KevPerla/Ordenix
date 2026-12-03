@@ -1,12 +1,5 @@
-import EnConstruccion from "@/presentation/components/EnConstruccion";
+import PerfilCuenta from "@/presentation/components/perfil/PerfilCuenta";
 
 export default function RepartidorPerfilPage() {
-  return (
-    <EnConstruccion
-      area="repartidor"
-      titulo="Mi perfil"
-      descripcion="Revisarás tus datos y el estado de tu cuenta como repartidor."
-      volverA="/repartidor"
-    />
-  );
+  return <PerfilCuenta area="repartidor" />;
 }

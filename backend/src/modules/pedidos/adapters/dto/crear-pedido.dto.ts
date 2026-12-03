@@ -12,6 +12,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { SinTextoDeRelleno } from '../../../../shared/adapters/validation/datos-verosimiles.validators';
 
 export class LineaPedidoDto {
   @IsUUID('4', { message: 'El producto no es valido.' })
@@ -24,17 +25,20 @@ export class LineaPedidoDto {
 }
 
 export class CrearPedidoDto {
+  @SinTextoDeRelleno()
   @MaxLength(500, { message: 'La direccion es demasiado larga.' })
-  @MinLength(8, { message: 'Escribe una direccion mas completa.' })
+  @MinLength(15, { message: 'Escribe la direccion exacta: colonia, calle y numero de casa.' })
   @IsString({ message: 'La direccion no es valida.' })
   direccionCompleta!: string;
 
   @IsOptional()
+  @SinTextoDeRelleno()
   @MaxLength(255, { message: 'La referencia es demasiado larga.' })
   @IsString({ message: 'La referencia no es valida.' })
   referencia?: string;
 
   @IsOptional()
+  @SinTextoDeRelleno()
   @MaxLength(500, { message: 'Las notas son demasiado largas.' })
   @IsString({ message: 'Las notas no son validas.' })
   notas?: string;

@@ -1,7 +1,10 @@
 import { QueryFailedError, type Repository } from 'typeorm';
 import { EmailAlreadyExistsError } from '../../application/errors/email-already-exists.error';
 import { User } from '../../domain/entities/user.entity';
-import type { UserRepository } from '../../application/ports/user.repository.port';
+import type {
+  FiltroUsuarios,
+  UserRepository,
+} from '../../application/ports/user.repository.port';
 import { UserOrmEntity } from './user.orm-entity';
 
 const POSTGRES_UNIQUE_VIOLATION_CODE = '23505';
@@ -25,6 +28,15 @@ export class TypeOrmUserRepository implements UserRepository {
   async findByEmail(correo: string): Promise<User | null> {
     const entity = await this.repository.findOne({ where: { correo } });
     return entity ? this.toDomain(entity) : null;
+  }
+
+  async findAll(filtro: FiltroUsuarios): Promise<User[]> {
+    const entities = await this.repository.find({
+      where: filtro.rol ? { rol: filtro.rol } : {},
+      order: { createdAt: 'DESC' },
+    });
+
+    return entities.map((entity) => this.toDomain(entity));
   }
 
   async save(user: User): Promise<User> {

@@ -14,6 +14,7 @@ import { BOTON_ACENTO, BOTON_PRIMARIO } from "@/presentation/components/panel/es
 import { IconoCaja, IconoFlecha, IconoMas } from "@/presentation/components/panel/iconos";
 import { formatearMoneda } from "@/presentation/formato/moneda";
 import { useCarrito } from "@/presentation/hooks/useCarrito";
+import { useEventosPedido } from "@/presentation/contexto/TiempoRealContext";
 import { useConsulta } from "@/presentation/hooks/useConsulta";
 
 const TODAS = "";
@@ -56,6 +57,7 @@ export default function ClienteMenuPage() {
     [categoriaActiva],
     { refrescarCadaMs: REFRESCO_MS, respaldo: "No se pudo cargar el catálogo" },
   );
+  useEventosPedido(productos.recargar);
 
   const filtros = [{ id: TODAS, nombre: "Todo" }, ...(categorias.datos ?? [])];
   const lista = productos.datos ?? [];
