@@ -10,11 +10,13 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { SinTextoDeRelleno } from '../../../../shared/adapters/validation/datos-verosimiles.validators';
 
 export class CrearProductoDto {
   @IsUUID('4', { message: 'La categoria no es valida.' })
   categoriaId!: string;
 
+  @SinTextoDeRelleno()
   @MaxLength(150, { message: 'El nombre no puede superar los 150 caracteres.' })
   @MinLength(2, { message: 'El nombre debe tener al menos 2 caracteres.' })
   @IsString({ message: 'El nombre no es valido.' })

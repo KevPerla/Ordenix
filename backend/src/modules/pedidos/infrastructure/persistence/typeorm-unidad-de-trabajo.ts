@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { EstadoPedido } from '../../domain/enums/estado-pedido.enum';
 import type {
@@ -130,14 +131,36 @@ class ContextoTypeOrm implements ContextoTransaccional {
   }
 }
 
+const CODIGOS_REINTENTABLES = new Set(['40001', '40P01']);
+const MAXIMO_INTENTOS = 3;
+
+function esReintentable(error: unknown): boolean {
+  const causa = (error as { driverError?: { code?: string }; code?: string } | null) ?? {};
+  const codigo = causa.driverError?.code ?? causa.code;
+  return typeof codigo === 'string' && CODIGOS_REINTENTABLES.has(codigo);
+}
+
 export class TypeOrmUnidadDeTrabajo implements UnidadDeTrabajo {
+  private readonly logger = new Logger('UnidadDeTrabajo');
+
   constructor(private readonly dataSource: DataSource) {}
 
-  ejecutar<T>(
+  async ejecutar<T>(
     trabajo: (contexto: ContextoTransaccional) => Promise<T>,
   ): Promise<T> {
-    return this.dataSource.transaction('READ COMMITTED', (manager) =>
-      trabajo(new ContextoTypeOrm(manager)),
-    );
+    for (let intento = 1; ; intento++) {
+      try {
+        return await this.dataSource.transaction('READ COMMITTED', (manager) =>
+          trabajo(new ContextoTypeOrm(manager)),
+        );
+      } catch (error: unknown) {
+        if (!esReintentable(error) || intento >= MAXIMO_INTENTOS) {
+          throw error;
+        }
+
+        this.logger.warn({ event: 'transaction_retry', intento, motivo: (error as Error).message });
+        await new Promise((resolver) => setTimeout(resolver, 50 * intento));
+      }
+    }
   }
 }
