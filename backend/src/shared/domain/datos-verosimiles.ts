@@ -15,7 +15,7 @@ const PALABRAS_DE_RELLENO = [
 ];
 
 const RELLENO = new RegExp(`(^|[^a-záéíóúñ])(${PALABRAS_DE_RELLENO.join('|')})([^a-záéíóúñ]|$)`, 'i');
-const CARACTER_REPETIDO = /(.)\1{3,}/i;
+const CARACTER_REPETIDO = /([a-záéíóúñ])\1{3,}/i;
 const TECLADO = /(asdf|qwer|zxcv|hjkl|jklñ)/i;
 
 export const TELEFONO_EL_SALVADOR = /^(\+503[\s-]?)?[267]\d{3}-?\d{4}$/;

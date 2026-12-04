@@ -11,6 +11,8 @@ describe('datos verosímiles', () => {
     'Bar El Rincón',
     'Pupusa de queso con loroco',
     'Residencial Santa Teresa, pasaje 3, casa 14',
+    'carlos.hernandez.1796402177309999@ordenix.app',
+    'Colonia Los Pinos, casa 1111',
   ])('acepta el texto real "%s"', (texto) => expect(esTextoDeRelleno(texto)).toBe(false));
 
   it.each(['Mariana López', 'José Antonio Martínez', "María O'Connor"])('acepta el nombre "%s"', (nombre) =>
